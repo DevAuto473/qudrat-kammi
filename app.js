@@ -59,8 +59,17 @@
 
   // ====== القسم ======
   let S = 0, L = 0, step = 0, shownAt = Date.now();
-  const slidesOf = (law) => ['rule', 'ex', ...(law.app ? ['app'] : []), ...law.qs.map((_, i) => 'q' + i), 'done'];
+  const slidesOf = (law) => ['rule', 'ex', ...(hasApp(law) ? ['app'] : []), ...law.qs.map((_, i) => 'q' + i), 'done'];
   const answered = (q) => st.ans['p' + q.p];
+  // ====== طبّق: ٥ أسئلة لكل قانون + زيادة ======
+  const APP_MIN = 5;
+  let appI = 0, appLaw = '';
+  const apS = (law) => { let v = st.app[law.key]; if (typeof v === 'string') v = st.app[law.key] = { a: { 0: v }, n: APP_MIN }; return v || { a: {}, n: APP_MIN }; };
+  const apQ = (law, i) => (i === 0 && law.app ? law.app : (window.GEN && GEN.get(law.key, i)) || null);
+  const apInfo = (law) => { const v = apS(law), n = Math.max(APP_MIN, v.n || APP_MIN); let done = 0, ok = 0;
+    for (let i = 0; i < n; i++) { const a = v.a[i]; if (a) { done++; const q = apQ(law, i); if (q && a === q.a) ok++; } }
+    return { v, n, done, ok }; };
+  const hasApp = (law) => !!(law.app || (window.GEN && GEN.get(law.key, 1)));
   function renderLaws() {
     const sec = DATA[S];
     $('laws-h').style.background = COL[S];
@@ -84,12 +93,14 @@
       $('forceOpen').onclick = () => { st.open[lid(S, L)] = 1; save(); renderLaws(); renderStage(); };
       return;
     }
-    const appOk = !law.app || !!st.app[law.key];
+    if (appLaw !== law.key) { appLaw = law.key; const I = apInfo(law); appI = 0; while (appI < I.n - 1 && I.v.a[appI]) appI++; }
+    const API = hasApp(law) ? apInfo(law) : null;
+    const appOk = !API || API.done >= Math.min(APP_MIN, API.n);
     const canGo = (i) => { const k = sl[i]; if (k === 'rule' || k === 'ex' || k === 'app') return true; if (!appOk) return false; const qi = k === 'done' ? law.qs.length : +k.slice(1); return law.qs.slice(0, qi).every(answered); };
     const chips = sl.map((k, i) => {
       let t, cls = '';
       if (k === 'rule') t = 'القانون 📌'; else if (k === 'ex') t = 'مثال ✏️'; else if (k === 'done') t = 'الخلاصة 🏁';
-      else if (k === 'app') { t = 'طبّق 🧪'; const a = st.app[law.key]; if (a) cls = a === law.app.a ? 'ok' : 'no'; }
+      else if (k === 'app') { t = `طبّق ${AR(API.done)}/${AR(API.n)} 🧪`; if (API.done >= API.n) cls = API.ok === API.n ? 'ok' : 'no'; }
       else { const q = law.qs[+k.slice(1)], a = answered(q); t = `${dots(q.d)} سؤال ${AR(+k.slice(1) + 1)}`; if (a) cls = a === q.ans ? 'ok' : 'no'; }
       return `<button type="button" class="stp ${i === step ? 'cur' : ''} ${cls}" data-i="${i}" ${canGo(i) ? '' : 'disabled'}>${t}</button>`;
     }).join('');
@@ -101,11 +112,16 @@
     } else if (k === 'ex') {
       body = `<div class="exq"><b>مثال:</b> ${law.example.q} ✏️</div><button class="nb sec reveal" type="button" id="showEx">فكّر فيه ثم اعرض الحل 👀</button><div class="exs" id="exs" hidden><b>الحل:</b> ${law.example.s}</div>`;
     } else if (k === 'app') {
-      const P = law.app, a = st.app[law.key];
-      nextOk = !!a;
-      body = `<div class="appq"><span class="app-tag">طبّق بنفسك — سؤال يثبّت القانون 🧪</span><div class="app-t">${P.q}</div></div>
+      const P = apQ(law, appI), a = API.v.a[appI];
+      nextOk = !!a && (appI < API.n - 1 || appOk);
+      const dots2 = Array.from({ length: API.n }, (_, i) => { const x = API.v.a[i], q = x && apQ(law, i); return `<button type="button" class="apd ${i === appI ? 'cur' : ''} ${x ? (q && x === q.a ? 'ok' : 'no') : ''}" data-ai="${i}" aria-label="تمرين ${AR(i + 1)}">${AR(i + 1)}</button>`; }).join('');
+      const fbT = a ? (a === P.a ? ['صح! طبّقت القانون صح 🎉', 'ممتاز، كذا بالضبط 🎉', 'صح عليك 👏'][appI % 3] : `الإجابة الصحيحة (${P.a}) ${P.o[LET.indexOf(P.a)]} ❌`)
+        : (API.done < Math.min(APP_MIN, API.n) ? `حل ${AR(APP_MIN)} تمارين عشان تفتح أسئلة التسريبات (باقي ${AR(Math.min(APP_MIN, API.n) - API.done)})` : 'اختر إجابتك');
+      body = `<div class="apbar"><span class="app-tag">طبّق بنفسك — تمرين ${AR(appI + 1)} من ${AR(API.n)} 🧪</span><div class="apds">${dots2}</div>
+          <button type="button" class="nb sec apmore" id="apMore">زيدني سؤال ➕</button></div>
+        <div class="appq"><div class="app-t">${P.q}</div></div>
         <div class="aopts">${P.o.map((o, i) => { const x = LET[i]; return `<button type="button" class="aopt opt ${a ? (x === P.a ? 'ok' : x === a ? 'no' : '') : ''}" data-l="${x}" ${a ? 'disabled' : ''}><b>${x}</b><span>${o}</span></button>`; }).join('')}</div>
-        <div class="fb ${a ? (a === P.a ? 'ok' : 'no') : ''}">${a ? (a === P.a ? 'صح! طبّقت القانون صح 🎉' : `الإجابة الصحيحة (${P.a}) ${P.o[LET.indexOf(P.a)]} ❌`) : 'جاوب عشان تفتح أسئلة التسريبات'}</div>
+        <div class="fb ${a ? (a === P.a ? 'ok' : 'no') : ''}">${fbT}</div>
         ${a ? `<div class="sol"><b>الشرح:</b> ${P.s}${a !== P.a ? ' · <button class="linkb" type="button" id="reRule">ارجع للقانون</button>' : ''}</div>` : ''}`;
     } else if (k === 'done') {
       const ok = law.qs.filter((q) => answered(q) === q.ans).length, n = law.qs.length;
@@ -124,14 +140,14 @@
     }
     const last = step === sl.length - 1;
     stg.innerHTML = head + `<div class="steps">${chips}</div></div><div class="st-b">${body}</div>
-      <div class="st-f"><button class="nb sec" type="button" id="prev" ${step === 0 ? 'disabled' : ''}>→ السابق</button><span class="sp">${AR(step + 1)} / ${AR(sl.length)}</span>
+      <div class="st-f"><button class="nb sec" type="button" id="prev" ${step === 0 ? 'disabled' : ''}>→ السابق</button><span class="sp">${AR(step + 1)} / ${AR(sl.length)}</span><button class="nb sec bdbtn" type="button" id="bdBtn">سبورة ✏️</button>
       ${last ? '' : `<button class="nb pri" type="button" id="nextS" ${nextOk ? '' : 'disabled'}>التالي ←</button>`}</div>`;
     QIload(stg);
     stg.querySelectorAll('.book img').forEach((im) => im.onclick = () => { const z = $('zoom'); z.querySelector('img').src = im.src; z.hidden = false; });
     stg.querySelector('.steps').onclick = (e) => { const b = e.target.closest('.stp'); if (b && !b.disabled) go(+b.dataset.i); };
     const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
     on('prev', () => go(step - 1));
-    on('nextS', () => go(step + 1));
+    on('nextS', () => { if (k === 'app' && appI < API.n - 1) { appI++; renderStage(); } else go(step + 1); });
     on('showEx', () => { $('exs').hidden = false; $('showEx').remove(); });
     on('reRule', () => go(0));
     on('gotNext', () => {
@@ -140,11 +156,13 @@
       else { toast(`خلصت ملف ${DATA[S].title} 🎉`); location.hash = '#home'; }
     });
     stg.querySelectorAll('.aopt:not(:disabled)').forEach((b) => b.onclick = () => {
-      if (st.app[law.key]) return;
-      const x = b.dataset.l, P = law.app;
-      st.log.push({ i: 'a' + law.key, s: S, l: L, c: 0, r: 0, a: x, k: P.a, ok: x === P.a ? 1 : 0, t: Math.round((Date.now() - shownAt) / 1000), src: 'app', d: Date.now() });
-      st.app[law.key] = x; save(); renderStage(); refresh();
+      const v = apS(law); if (v.a[appI]) return;
+      const x = b.dataset.l, P = apQ(law, appI);
+      st.log.push({ i: 'a' + law.key + (appI ? '#' + appI : ''), s: S, l: L, c: 0, r: 0, a: x, k: P.a, ok: x === P.a ? 1 : 0, t: Math.round((Date.now() - shownAt) / 1000), src: 'app', d: Date.now() });
+      v.a[appI] = x; v.n = Math.max(APP_MIN, v.n || APP_MIN); st.app[law.key] = v; save(); renderStage(); refresh();
     });
+    stg.querySelectorAll('.apd').forEach((b) => b.onclick = () => { appI = +b.dataset.ai; renderStage(); });
+    on('apMore', () => { const v = apS(law); v.n = Math.max(APP_MIN, v.n || APP_MIN) + 1; st.app[law.key] = v; save(); appI = v.n - 1; renderStage(); });
     stg.querySelectorAll('.opt:not(.aopt):not(:disabled)').forEach((b) => b.onclick = () => {
       const q = law.qs[+k.slice(1)], x = b.dataset.l;
       if (answered(q)) return;

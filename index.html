@@ -170,6 +170,37 @@ button{font:inherit}
 .opt.aopt:disabled:not(.ok):not(.no){color:#4a4e3f}
 .st-b>.fb,.st-b>.sol{max-width:760px;margin-inline:auto}
 @media(max-width:520px){.aopts{grid-template-columns:1fr}.app-t{font-size:17px}}
+/* طبّق: شريط التمارين */
+.apbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:760px;margin:0 auto 8px}
+.apbar .app-tag{margin:0}
+.apds{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 170px;min-width:0}
+.apd{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #cfd5c2;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:0}
+.apd.cur{border-color:var(--olive-d);box-shadow:0 0 0 3px var(--olive-l)}
+.apd.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.apd.no{background:var(--no);border-color:var(--no);color:#fff}
+.nb.apmore{padding:5px 12px;font-size:14px}
+.bdbtn.on{background:var(--olive-d);color:#fff;border-color:var(--olive-d)}
+/* السبورة */
+#wboard{position:fixed;left:0;top:var(--top);bottom:0;width:min(560px,46vw);z-index:65;background:#fff;border-right:3px solid var(--olive-d);box-shadow:6px 0 24px rgba(30,40,20,.18);display:flex;flex-direction:column}
+#wboard[hidden]{display:none}
+.bd-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#f3f5ee;border-bottom:1px solid #dfe3d6}
+.bd-t{color:var(--olive-d);font-size:16px}
+.bd-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1}
+.bd-c{width:26px;height:26px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px #b9bfae;cursor:pointer;padding:0}
+.bd-c.on{box-shadow:0 0 0 3px var(--olive-d)}
+.bd-b{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:#fff;border:1px solid #c9cfbc;border-radius:8px;padding:4px 9px;cursor:pointer}
+.bd-b.on{background:var(--olive-d);color:#fff;border-color:var(--olive-d)}
+.bd-x{color:#7a1d12}
+.bd-wrap{position:relative;flex:1;min-height:0;background:#fff;background-image:linear-gradient(#eef1e8 1px,transparent 1px),linear-gradient(90deg,#eef1e8 1px,transparent 1px);background-size:28px 28px}
+.bd-wrap canvas{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.bd-hint{position:absolute;inset:auto 0 45% 0;text-align:center;color:#6b705f;font-size:15px;pointer-events:none}
+body.bd-open #v-sec{padding-left:min(560px,46vw)}
+body.bd-open .secv{grid-template-columns:minmax(0,1fr)}body.bd-open .laws{display:none}
+body:has(#exam:not([hidden])) #wboard{top:0}
+body.bd-open #exam{left:min(560px,46vw)}
+@media(max-width:760px){#wboard,body:has(#exam:not([hidden])) #wboard{top:auto;width:auto;right:0;height:46dvh;border-right:0;border-top:3px solid var(--olive-d)}
+  body.bd-open #v-sec{padding-left:0;padding-bottom:46dvh}body.bd-open #exam{left:0;bottom:46dvh}}
+
 @media (max-width:1000px){.qwrap{grid-template-columns:1fr}}
 .fb{text-align:center;font-weight:700;min-height:1.8em}
 .fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
@@ -437,6 +468,7 @@ body.exam-on{overflow:hidden}
         <button type="button" class="btn-green" id="ex-next">حفظ والتالي</button>
         <button type="button" class="btn-orange" id="ex-prev">السابق</button>
         <button type="button" class="btn-blue" id="ex-mark">تمييز السؤال للمراجعة 🔖</button>
+        <button type="button" class="btn-blue bdbtn" id="ex-board">سبورة ✏️</button>
       </div>
     </div>
     <aside id="ex-side">
@@ -480,8 +512,10 @@ body.exam-on{overflow:hidden}
 
 <script src="emoji.js"></script>
 <script src="data.js"></script>
+<script src="gen.js"></script>
 <script src="app.js"></script>
 <script src="exam.js"></script>
 <script src="plan.js"></script>
+<script src="board.js"></script>
 </body>
 </html>
