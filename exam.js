@@ -94,7 +94,7 @@
     E.cur = i; E.visit[i] = 1;
     const q = E.qs[i];
     $('ex-num').textContent = AR(i + 1);
-    const img = $('ex-img'); img.innerHTML = QI(q.i); QIload(img, true);
+    const img = $('ex-img'); img.innerHTML = QI(q.i); QIload(img, true); window.BKEY = [q.i, 'سؤال ' + AR(E.cur + 1)]; if (window.BOARD) BOARD.setKey(q.i, 'سؤال ' + AR(E.cur + 1));
     img.style.width = Math.min(100, 70 * E.zoom) + '%';
     $('ex-opts').innerHTML = LET.map((L) => `<label class="ex-opt"><input type="radio" name="exo" value="${L}" ${E.ans[i] === L ? 'checked' : ''}> <span>${L}</span></label>`).join('');
     $('ex-opts').style.fontSize = (18 * E.zoom) + 'px';

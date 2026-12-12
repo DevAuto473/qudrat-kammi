@@ -61,6 +61,9 @@
   let S = 0, L = 0, step = 0, shownAt = Date.now();
   const slidesOf = (law) => ['rule', 'ex', ...(hasApp(law) ? ['app'] : []), ...law.qs.map((_, i) => 'q' + i), 'done'];
   const answered = (q) => st.ans['p' + q.p];
+  const tmOf = (id) => { for (let i = st.log.length - 1; i >= 0; i--) if (st.log[i].i === id) return st.log[i].t; return null; };
+  const tmTag = (id, ideal) => { const t = tmOf(id); if (t == null || t < 1) return ''; const c = t <= ideal ? 'fast' : t <= ideal * 1.6 ? 'mid' : 'slow';
+    return ` <span class="tmb ${c}" title="الوقت المثالي تقريباً ${AR(ideal)} ثانية">⏱️ ${AR(t)} ث${c === 'slow' ? ' — أبطأ من المطلوب' : c === 'fast' ? ' — ممتاز' : ''}</span>`; };
   // ====== طبّق: ٥ أسئلة لكل قانون + زيادة ======
   const APP_MIN = 5;
   let appI = 0, appLaw = '';
@@ -118,10 +121,10 @@
       const fbT = a ? (a === P.a ? ['صح! طبّقت القانون صح 🎉', 'ممتاز، كذا بالضبط 🎉', 'صح عليك 👏'][appI % 3] : `الإجابة الصحيحة (${P.a}) ${P.o[LET.indexOf(P.a)]} ❌`)
         : (API.done < Math.min(APP_MIN, API.n) ? `حل ${AR(APP_MIN)} تمارين عشان تفتح أسئلة التسريبات (باقي ${AR(Math.min(APP_MIN, API.n) - API.done)})` : 'اختر إجابتك');
       body = `<div class="apbar"><span class="app-tag">طبّق بنفسك — تمرين ${AR(appI + 1)} من ${AR(API.n)} 🧪</span><div class="apds">${dots2}</div>
-          <button type="button" class="nb sec apmore" id="apMore">زيدني سؤال ➕</button></div>
+          <button type="button" class="nb sec apmore" id="apMore">زيدني سؤال ➕</button><button type="button" class="nb sec apmore" data-chal="${law.key}" title="دقيقتين: أكبر عدد صح">تحدّي ⚡</button></div>
         <div class="appq"><div class="app-t">${P.q}</div></div>
         <div class="aopts">${P.o.map((o, i) => { const x = LET[i]; return `<button type="button" class="aopt opt ${a ? (x === P.a ? 'ok' : x === a ? 'no' : '') : ''}" data-l="${x}" ${a ? 'disabled' : ''}><b>${x}</b><span>${o}</span></button>`; }).join('')}</div>
-        <div class="fb ${a ? (a === P.a ? 'ok' : 'no') : ''}">${fbT}</div>
+        <div class="fb ${a ? (a === P.a ? 'ok' : 'no') : ''}">${fbT}${a ? tmTag('a' + law.key + (appI ? '#' + appI : ''), 45) : ''}</div>
         ${a ? `<div class="sol"><b>الشرح:</b> ${P.s}${a !== P.a ? ' · <button class="linkb" type="button" id="reRule">ارجع للقانون</button>' : ''}</div>` : ''}`;
     } else if (k === 'done') {
       const ok = law.qs.filter((q) => answered(q) === q.ans).length, n = law.qs.length;
@@ -135,7 +138,7 @@
       body = `<div class="qhead"><span class="lvl l${q.d}">${dots(q.d)} ${LV[q.d]}</span><span class="rep">تكرر ${AR(q.rep)} مرة 🔁</span></div>
         <div class="qwrap"><div>${QI('m' + q.p, 'q-img')}</div><div class="qside">
         <div class="opts">${LET.map((x) => `<button type="button" class="opt ${a ? (x === q.ans ? 'ok' : x === a ? 'no' : '') : ''}" data-l="${x}" ${a ? 'disabled' : ''}>${x}</button>`).join('')}</div>
-        <div class="fb ${a ? (a === q.ans ? 'ok' : 'no') : ''}">${a ? (a === q.ans ? 'صح! أحسنت 🎉' : `الإجابة الصحيحة ${q.ans} ❌`) : 'اختر إجابتك — ما تقدر تكمّل قبل ما تجاوب'}</div>
+        <div class="fb ${a ? (a === q.ans ? 'ok' : 'no') : ''}">${a ? (a === q.ans ? 'صح! أحسنت 🎉' : `الإجابة الصحيحة ${q.ans} ❌`) + tmTag('m' + q.p, 60) : 'اختر إجابتك — ما تقدر تكمّل قبل ما تجاوب'}</div>
         ${a ? `<div class="sol"><b>الحل:</b> ${q.sol} <div><b class="a">الإجابة: ${q.ans} ✅</b>${a !== q.ans ? ' · <button class="linkb" type="button" id="reRule">ارجع للقانون</button>' : ''}</div></div>` : ''}</div></div>`;
     }
     const last = step === sl.length - 1;
@@ -170,6 +173,9 @@
       st.log.push({ i: 'm' + q.p, s: S, l: L, c: it.c || 0, r: q.rep || 0, a: x, k: q.ans, ok: x === q.ans ? 1 : 0, t: Math.round((Date.now() - shownAt) / 1000), src: 'law', d: Date.now() });
       st.ans['p' + q.p] = x; save(); renderStage(); renderLaws(); refresh();
     });
+    const bk = k === 'app' ? `a${law.key}#${appI}` : /^q\d/.test(k) ? 'm' + law.qs[+k.slice(1)].p : 'law:' + law.key;
+    const bl = law.title + (k === 'app' ? ` · تمرين ${AR(appI + 1)}` : /^q\d/.test(k) ? ` · سؤال ${AR(+k.slice(1) + 1)}` : '');
+    window.BKEY = [bk, bl]; if (window.BOARD) BOARD.setKey(bk, bl);
     shownAt = Date.now();
   }
   function go(i) { const sl = slidesOf(DATA[S].laws[L]); step = Math.max(0, Math.min(sl.length - 1, i)); st.pos[lid(S, L)] = step; save(); renderStage(); }
@@ -193,8 +199,10 @@
     } else if (h === 'analysis') { v = 'analysis'; crumb = '/ تحليل أخطائك'; if (window.renderAnalysis) window.renderAnalysis(); }
     else if (h === 'review') { v = 'review'; crumb = '/ بطاقات المراجعة'; }
     else if (h === 'plan') { v = 'plan'; crumb = '/ خطتي'; if (window.renderPlan) window.renderPlan(); }
+    else if (h === 'mistakes') { v = 'mistakes'; crumb = '/ دفتر الأخطاء'; if (window.renderMistakes) window.renderMistakes(); }
+    else if (h === 'me') { v = 'me'; crumb = '/ إنجازاتي'; if (window.renderMe) window.renderMe(); }
     else renderHome();
-    ['home', 'sec', 'analysis', 'review', 'plan'].forEach((x) => { $('v-' + x).hidden = x !== v; });
+    ['home', 'sec', 'analysis', 'review', 'plan', 'mistakes', 'me'].forEach((x) => { $('v-' + x).hidden = x !== v; });
     $('crumb').textContent = crumb;
   }
   window.addEventListener('hashchange', route);
@@ -206,6 +214,8 @@
     if (!$('v-home').hidden) renderHome();
     if (!$('v-analysis').hidden && window.renderAnalysis) window.renderAnalysis();
     if (!$('v-plan').hidden && window.renderPlan) window.renderPlan();
+    if (!$('v-me').hidden && window.renderMe) window.renderMe();
+    if (window.checkBadges) window.checkBadges();
   }
 
   document.addEventListener('keydown', (e) => {
@@ -222,9 +232,9 @@
   $('reset').addEventListener('click', () => {
     const r = $('reset');
     if (!r.dataset.sure) { r.dataset.sure = 1; r.textContent = 'متأكد؟ اضغط مرة ثانية لمسح كل تقدّمك ⚠️'; setTimeout(() => { delete r.dataset.sure; r.textContent = 'ابدأ من جديد ↺'; }, 4000); return; }
-    st = { got: {}, ans: {}, log: [], exams: [], open: {}, pos: {}, app: {} }; save(); location.hash = '#home'; location.reload();
+    st = { got: {}, ans: {}, log: [], exams: [], open: {}, pos: {}, app: {} }; try { localStorage.removeItem('qudrat-board-v1'); } catch (e) {} save(); location.hash = '#home'; location.reload();
   });
 
-  window.APP = { get st() { return st; }, save, refresh, AR };
+  window.APP = { get st() { return st; }, save, refresh, AR, toast, LET, lid, COL };
   renderReview(); refresh(); route();
 })();
